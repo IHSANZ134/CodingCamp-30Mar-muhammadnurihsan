@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense & Budget Visualizer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {font-family: Arial; background:#f4f6f9; margin:0;}
+.container {max-width:500px; margin:auto; padding:15px;}
+.card {background:white; padding:15px; margin-bottom:15px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1);} 
+h1 {text-align:center;}
+.balance {text-align:center; font-size:30px; color:#3498db;}
+input, select {width:100%; padding:10px; margin:5px 0; border-radius:5px; border:1px solid #ccc;}
+button {width:100%; padding:10px; background:#3498db; color:white; border:none; border-radius:5px; cursor:pointer;}
+button:hover {background:#2980b9;}
+.list {max-height:200px; overflow-y:auto;}
+.item {display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;}
+.delete {background:red; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Expense & Budget Visualizer</h1>
+
+<div class="card">
+<h3>Total Balance</h3>
+<div class="balance" id="balance">$0</div>
+</div>
+
+<div class="card">
+<h3>Add Transaction</h3>
+<input id="name" placeholder="Item Name">
+<input id="amount" type="number" placeholder="Amount">
+<select id="category">
+<option value="">Select Category</option>
+<option>Food</option>
+<option>Transport</option>
+<option>Fun</option>
+</select>
+<button onclick="addTransaction()">Add Transaction</button>
+</div>
+
+<div class="card">
+<h3>Transactions</h3>
+<div class="list" id="list"></div>
+</div>
+
+<div class="card">
+<h3>Spending by Category</h3>
+<canvas id="chart"></canvas>
+</div>
+
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem('data')) || [];
+
+function save(){
+  localStorage.setItem('data', JSON.stringify(transactions));
+}
+
+function updateBalance(){
+  let total = transactions.reduce((sum, t)=> sum + t.amount, 0);
+  document.getElementById('balance').innerText = "$" + total.toFixed(2);
+}
+
+function renderList(){
+  let list = document.getElementById('list');
+  list.innerHTML = "";
+  transactions.forEach((t,i)=>{
+    let div = document.createElement('div');
+    div.className='item';
+    div.innerHTML = `${t.name} - $${t.amount} (${t.category}) <button class='delete' onclick='deleteItem(${i})'>Delete</button>`;
+    list.appendChild(div);
+  });
+}
+
+function addTransaction(){
+  let name = document.getElementById('name').value;
+  let amount = parseFloat(document.getElementById('amount').value);
+  let category = document.getElementById('category').value;
+
+  if(!name || !amount || !category){
+    alert('All fields required');
+    return;
+  }
+
+  transactions.push({name, amount, category});
+  save();
+  renderAll();
+}
+
+function deleteItem(i){
+  transactions.splice(i,1);
+  save();
+  renderAll();
+}
+
+let chart;
+function renderChart(){
+  let data = {Food:0, Transport:0, Fun:0};
+  transactions.forEach(t=> data[t.category]+=t.amount);
+
+  if(chart) chart.destroy();
+
+  chart = new Chart(document.getElementById('chart'),{
+    type:'pie',
+    data:{
+      labels:Object.keys(data),
+      datasets:[{data:Object.values(data)}]
+    }
+  });
+}
+
+function renderAll(){
+  updateBalance();
+  renderList();
+  renderChart();
+}
+
+renderAll();
+</script>
+</body>
+</html>
